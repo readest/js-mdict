@@ -7,6 +7,13 @@ describe('common', () => {
     expect(common.readNumber(bytes, common.NUMFMT_UINT32 as NumFmt)).toBe(1190);
   });
 
+  it('应该正确读取 2 GiB 以上的 uint32 数字', () => {
+    const bytes = Buffer.from([0xd0, 0, 0, 1]);
+    expect(common.readNumber(bytes, common.NUMFMT_UINT32 as NumFmt)).toBe(
+      3489660929
+    );
+  });
+
   it('应该正确读取 uint64 数字', () => {
     const bytes = Buffer.from([0, 0, 4, 166, 1, 2, 3, 4]);
     expect(common.readNumber(bytes, common.NUMFMT_UINT64 as NumFmt)).toBe(
