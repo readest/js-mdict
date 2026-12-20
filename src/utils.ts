@@ -149,13 +149,8 @@ function uint16BEtoNumber(bytes: Uint8Array): number {
  * @returns {number} 转换后的无符号 32 位整数。
  */
 function uint32BEtoNumber(bytes: Uint8Array): number {
-  let n = 0;
-  for (let i = 0; i < 3; i++) {
-    n |= bytes[i]!;
-    n <<= 8;
-  }
-  n |= bytes[3]!;
-  return n;
+  // `>>> 0`: the bitwise operators are signed, so 2 GiB and up read negative.
+  return ((bytes[0]! << 24) | (bytes[1]! << 16) | (bytes[2]! << 8) | bytes[3]!) >>> 0;
 }
 
 /**
