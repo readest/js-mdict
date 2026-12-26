@@ -122,6 +122,11 @@ export class Mdict extends MdictBase {
    */
   lookupRecordByKeyBlock(item: KeyWordItem): Uint8Array;
   lookupRecordByKeyBlock(item: KeyWordItem): Uint8Array | Promise<Uint8Array> {
+    if (item.recordEndOffset < 0) {
+      const readTo = (recordEndOffset: number) => this.lookupRecordByKeyBlock({ ...item, recordEndOffset });
+      const end = this.recordEndOfLastKey(item.keyBlockIdx);
+      return end instanceof Promise ? end.then(readTo) : readTo(end);
+    }
     const recordBlockIndex = this.reduceRecordBlockInfo(item.recordStartOffset);
     const recordBlockInfo = this.recordInfoList[recordBlockIndex];
     if (!recordBlockInfo) {
@@ -138,6 +143,21 @@ export class Mdict extends MdictBase {
     return buf instanceof Promise ? buf.then(finish) : finish(buf);
   }
 
+
+  /**
+   * Where the record of a key block's last key ends: at the first record of
+   * the next block. A block decoded on its own doesn't know that.
+   */
+  private recordEndOfLastKey(keyInfoId: number): number | Promise<number> {
+    if (keyInfoId === this.keyInfoList.length - 1) {
+      const last = this.recordInfoList[this.recordInfoList.length - 1]!;
+      return last.unpackAccumulatorOffset + last.unpackSize;
+    }
+    const next = this.lookupPartialKeyBlockListByKeyInfoId(keyInfoId + 1) as KeyWordItem[] | Promise<KeyWordItem[]>;
+    return next instanceof Promise
+      ? next.then((keys) => keys[0]!.recordStartOffset)
+      : next[0]!.recordStartOffset;
+  }
 
   /**
    * lookupPartialKeyInfoListById
