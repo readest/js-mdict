@@ -105,11 +105,33 @@ export class MDX extends Mdict {
   }
 
   /**
+   * Entries of one word are next to each other, but can continue in the next
+   * key block, so every block that could hold the word is read.
+   */
+  private async lookupAllLazy(word: string): Promise<LookupResult[]> {
+    const stripped = this.strip(word);
+    const keyInfoId = this.lookupKeyInfoByWord(word);
+    const results: LookupResult[] = [];
+    for (const [i, info] of (this.keyInfoList as KeyInfoItem[]).entries()) {
+      const inRange = this.strip(info.firstKey) <= stripped && stripped <= this.strip(info.lastKey);
+      if (i !== keyInfoId && !inRange) continue;
+      const block = (await this.lookupPartialKeyBlockListByKeyInfoId(i)) as KeyWordItem[];
+      for (const item of block) {
+        if (this.comp(item.keyText, word) === 0) results.push(await this.fetch(item));
+      }
+    }
+    return results;
+  }
+
+  /**
    * lookup all entries matching the word
    * useful when dictionary has duplicate keys (e.g., main entry + image + link)
    */
   lookupAll(word: string): LookupResult[];
   lookupAll(word: string): LookupResult[] | Promise<LookupResult[]> {
+    if (this.options.lazy && this.keywordList.length === 0) {
+      return this.lookupAllLazy(word);
+    }
     const matchedItems = this.keywordList.filter(item => this.comp(item.keyText, word) === 0);
     const results = matchedItems.map((item) => {
       const def = this.lookupRecordByKeyBlock(item);
