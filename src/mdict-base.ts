@@ -77,8 +77,8 @@ export interface MDictOptions {
    * first-time lookup (one key block decompress per cold lookup).
    *
    * When this is set, methods that need the full keyword list (`associate`,
-   * `prefix`, `contains`, `fuzzy_search`, `suggest`, `lookupAll`) cannot be
-   * used — only `lookup` / `locate` are supported.
+   * `prefix`, `contains`, `fuzzy_search`, `suggest`) cannot be used — only
+   * `lookup` / `lookupAll` / `locate` are supported.
    */
   lazy?: boolean;
 }
