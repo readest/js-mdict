@@ -442,6 +442,19 @@ class MDictBase {
     return word1.localeCompare(word2);
   }
 
+  /**
+   * Whether `word` can be in this key block. Blocks are sorted with or without
+   * spaces and punctuation, by the header's StripKey. A word that fits either
+   * way counts, in case the header is wrong.
+   */
+  protected couldHold({ firstKey, lastKey }: KeyInfoItem, word: string): boolean {
+    // The block's own keys can end in a NUL.
+    const [first, last] = [firstKey, lastKey].map((key) => key.replace(/\0+$/, '')) as [string, string];
+    const isBetween = (form: (key: string) => string) =>
+      form(first) <= form(word) && form(word) <= form(last);
+    return isBetween((key) => this.strip(key)) || isBetween((key) => key.toLowerCase().trim());
+  }
+
   // comp2(word1: string, word2: string): number {
   //   // if case-sensitive, the uppercase word is smaller than lowercase word
   //   // for example: `Holanda` is smaller than `abacaxi`

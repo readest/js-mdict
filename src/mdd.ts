@@ -90,12 +90,10 @@ export class MDD extends Mdict {
       const hit = await tryBlock(keyInfoId);
       if (hit) return hit;
     }
-    const stripped = this.strip(word);
     const list = this.keyInfoList as KeyInfoItem[];
     for (let i = 0; i < list.length; i++) {
       if (i === keyInfoId) continue;
-      const info = list[i]!;
-      if (this.strip(info.firstKey) <= stripped && stripped <= this.strip(info.lastKey)) {
+      if (this.couldHold(list[i]!, word)) {
         const hit = await tryBlock(i);
         if (hit) return hit;
       }
