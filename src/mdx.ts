@@ -83,12 +83,10 @@ export class MDX extends Mdict {
     // with `comp` (e.g. case-folded or stripped). Scan blocks whose envelope
     // could contain `word` by a strip-normalised compare. Bounded by block
     // count (typically a few thousand); only the matching block is decoded.
-    const stripped = this.strip(word);
     const list = this.keyInfoList as KeyInfoItem[];
     for (let i = 0; i < list.length; i++) {
       if (i === keyInfoId) continue;
-      const info = list[i]!;
-      if (this.strip(info.firstKey) <= stripped && stripped <= this.strip(info.lastKey)) {
+      if (this.couldHold(list[i]!, word)) {
         const hit = await tryBlock(i);
         if (hit) return hit;
       }
@@ -109,12 +107,10 @@ export class MDX extends Mdict {
    * key block, so every block that could hold the word is read.
    */
   private async lookupAllLazy(word: string): Promise<LookupResult[]> {
-    const stripped = this.strip(word);
     const keyInfoId = this.lookupKeyInfoByWord(word);
     const results: LookupResult[] = [];
     for (const [i, info] of (this.keyInfoList as KeyInfoItem[]).entries()) {
-      const inRange = this.strip(info.firstKey) <= stripped && stripped <= this.strip(info.lastKey);
-      if (i !== keyInfoId && !inRange) continue;
+      if (i !== keyInfoId && !this.couldHold(info, word)) continue;
       const block = (await this.lookupPartialKeyBlockListByKeyInfoId(i)) as KeyWordItem[];
       for (const item of block) {
         if (this.comp(item.keyText, word) === 0) results.push(await this.fetch(item));
