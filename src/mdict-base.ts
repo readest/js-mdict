@@ -61,6 +61,10 @@ const BIG5 = 'BIG5';
 const GB18030_DECODER = new TextDecoder('gb18030');
 const GB18030 = 'GB18030';
 
+// Not by the device's language: in Japanese, kana of both kinds and characters
+// of both widths are the same, and a key would be found as another one.
+const { compare: compareKeys } = new Intl.Collator('en');
+
 
 export interface MDictOptions {
   passcode?: string;
@@ -439,7 +443,7 @@ class MDictBase {
 
 
   comp(word1: string, word2: string): number {
-    return word1.localeCompare(word2);
+    return compareKeys(word1, word2);
   }
 
   /**
@@ -551,7 +555,7 @@ class MDictBase {
     this._readKeyBlocksSync();
     this._readRecordHeaderSync();
     this._readRecordInfosSync();
-    this.keywordList.sort((ki1, ki2) => ki1.keyText.localeCompare(ki2.keyText));
+    this.keywordList.sort((ki1, ki2) => this.comp(ki1.keyText, ki2.keyText));
   }
 
   public async readDictAsync(): Promise<void> {
@@ -592,7 +596,7 @@ class MDictBase {
     // demand inside the lazy lookup path.
     if (!this.options.lazy) {
       this.keywordList.sort((ki1: KeyWordItem, ki2: KeyWordItem): number => {
-        return ki1.keyText.localeCompare(ki2.keyText);
+        return this.comp(ki1.keyText, ki2.keyText);
       });
     }
 
