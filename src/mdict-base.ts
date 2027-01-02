@@ -445,14 +445,19 @@ class MDictBase {
   /**
    * Whether `word` can be in this key block. Blocks are sorted with or without
    * spaces and punctuation, by the header's StripKey. A word that fits either
-   * way counts, in case the header is wrong.
+   * way counts, in case the header is wrong. `strip` leaves some punctuation in,
+   * such as brackets, which the dictionary can be sorted without.
    */
   protected couldHold({ firstKey, lastKey }: KeyInfoItem, word: string): boolean {
     // The block's own keys can end in a NUL.
     const [first, last] = [firstKey, lastKey].map((key) => key.replace(/\0+$/, '')) as [string, string];
     const isBetween = (form: (key: string) => string) =>
       form(first) <= form(word) && form(word) <= form(last);
-    return isBetween((key) => this.strip(key)) || isBetween((key) => key.toLowerCase().trim());
+    return (
+      isBetween((key) => this.strip(key)) ||
+      isBetween((key) => key.toLowerCase().trim()) ||
+      isBetween((key) => key.toLowerCase().replace(/[!-/:-@[-`{-~\s]/g, ''))
+    );
   }
 
   // comp2(word1: string, word2: string): number {
